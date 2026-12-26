@@ -189,11 +189,11 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
       markdown-it:
-        specifier: 15.1.1
-        version: 15.1.1
+        specifier: 15.2.1
+        version: 15.2.1
       markdown-it-prism:
         specifier: 4.0.0
-        version: 4.0.0(markdown-it@15.1.1)
+        version: 4.0.0(markdown-it@15.2.1)
       microcms-js-sdk:
         specifier: 3.6.0
         version: 3.6.0
@@ -782,9 +782,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rolldown/pluginutils@1.1.1':
-    resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
-
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
@@ -1280,8 +1277,8 @@ packages:
       markdown-it-attrs:
         optional: true
 
-  markdown-it@15.1.1:
-    resolution: {integrity: sha512-WFl3qzM6UE+l16RsKrMG36JkOZKNiKWqnhDvw5ImDyMyqsxYET5IZa8sl1q2I3kal99j+9MKi8xmvIaQ4DG2xg==}
+  markdown-it@15.2.1:
+    resolution: {integrity: sha512-PCYTS+RkUhupN3irJZ6xM2abuE0cBdG+Ppyxf+UTOd6t5m4zCS+iBcy2tkOSPmSxcpYRR7VvdIKP1HIf23GbrQ==}
     hasBin: true
 
   mdurl@2.1.0:
@@ -1955,8 +1952,6 @@ snapshots:
   '@rolldown/binding-win32-x64-msvc@1.2.16':
     optional: true
 
-  '@rolldown/pluginutils@1.1.1': {}
-
   '@rolldown/pluginutils@1.1.2': {}
 
   '@swc/helpers@0.5.24': {}
@@ -2368,12 +2363,12 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  markdown-it-prism@4.0.0(markdown-it@15.1.1):
+  markdown-it-prism@4.0.0(markdown-it@15.2.1):
     dependencies:
-      markdown-it: 15.1.1
+      markdown-it: 15.2.1
       prismjs: 1.30.0
 
-  markdown-it@15.1.1:
+  markdown-it@15.2.1:
     dependencies:
       argparse: 3.0.4
       entities: 8.1.0
@@ -2505,7 +2500,7 @@ snapshots:
   rolldown@1.2.16:
     dependencies:
       '@oxc-project/types': 0.156.0
-      '@rolldown/pluginutils': 1.1.1
+      '@rolldown/pluginutils': 1.1.2
     optionalDependencies:
       '@rolldown/binding-android-arm-eabi': 1.2.16
       '@rolldown/binding-android-arm64': 1.2.16
