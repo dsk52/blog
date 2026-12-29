@@ -44,11 +44,12 @@ export function generateBlogCardHTML(ogpData: OGPData): string {
   const escapedTitle = escapeHtml(title);
 
   // 画像部分のHTML
-  const imageHTML = image && isHttpUrl(image)
-    ? `<div class="tw:flex-shrink-0 tw:w-32 tw:h-32">
+  const imageHTML =
+    image && isHttpUrl(image)
+      ? `<div class="tw:flex-shrink-0 tw:w-32 tw:h-32">
          <img src="${escapeHtml(image)}" alt="${escapedTitle}のサムネイル" class="tw:w-full tw:h-full tw:object-cover tw:mt-0 tw:mb-0" loading="lazy">
        </div>`
-    : "";
+      : "";
 
   // 説明部分のHTML
   const descriptionHTML = description
