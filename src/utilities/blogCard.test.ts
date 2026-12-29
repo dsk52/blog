@@ -14,6 +14,15 @@ describe("extractBlogCardUrls", () => {
     });
   });
 
+  it("HTMLエンティティを含むURLを元の値として抽出する", () => {
+    const html =
+      '<p><a href="https://example.com/?a=1&amp;b=2">https://example.com/?a=1&amp;b=2</a></p>';
+    const result = extractBlogCardUrls(html);
+
+    expect(result[0].url).toBe("https://example.com/?a=1&b=2");
+    expect(result[0].fullMatch).toContain("&amp;");
+  });
+
   it("複数のURLが含まれている場合、すべて抽出する", () => {
     const html = `
       <p><a href="https://example.com">https://example.com</a></p>
