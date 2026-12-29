@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { md } from "@/libs/markdown-it";
 import { extractBlogCardUrls, replaceBlogCardUrls } from "./blogCard";
+import { generateBlogCardHTML } from "./blogCardHtml";
 
 describe("extractBlogCardUrls", () => {
   it("aタグでhref属性とテキストが同じURLの場合、正しく抽出する", () => {
@@ -12,15 +14,6 @@ describe("extractBlogCardUrls", () => {
       url: "https://example.com",
       fullMatch: '<a href="https://example.com">https://example.com</a>',
     });
-  });
-
-  it("HTMLエンティティを含むURLを元の値として抽出する", () => {
-    const html =
-      '<p><a href="https://example.com/?a=1&amp;b=2">https://example.com/?a=1&amp;b=2</a></p>';
-    const result = extractBlogCardUrls(html);
-
-    expect(result[0].url).toBe("https://example.com/?a=1&b=2");
-    expect(result[0].fullMatch).toContain("&amp;");
   });
 
   it("複数のURLが含まれている場合、すべて抽出する", () => {
@@ -125,5 +118,28 @@ describe("replaceBlogCardUrls", () => {
     const result = replaceBlogCardUrls(html, blogCardUrls, (url) => `[${url}]`);
 
     expect(result).toBe(html);
+  });
+});
+
+describe("Markdownからのブログカード生成", () => {
+  it("クエリ付きURLを保持し、OGPのテキストを安全に表示する", () => {
+    const url = "https://example.com/article?a=1&b=2";
+    const title = '<img src=x onerror="alert(1)"> $&';
+    const html = md.render(url);
+    const urls = extractBlogCardUrls(html);
+
+    expect(urls).toHaveLength(1);
+    expect(urls[0].url).toBe(url);
+    expect(urls[0].fullMatch).toContain("&amp;");
+
+    const output = replaceBlogCardUrls(html, urls, (cardUrl) =>
+      generateBlogCardHTML({ url: cardUrl, title, fallback: false })
+    );
+    const container = document.createElement("div");
+    container.innerHTML = output;
+
+    expect(container.querySelector("article a")?.getAttribute("href")).toBe(url);
+    expect(container.querySelector("article")?.textContent).toContain(title);
+    expect(container.querySelector("img, [onerror]")).toBeNull();
   });
 });
