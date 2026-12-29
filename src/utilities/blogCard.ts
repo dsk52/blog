@@ -27,7 +27,7 @@ export function replaceBlogCardUrls(
   replacer: (url: string) => string
 ): string {
   return blogCardUrls.reduce(
-    (result, { url, fullMatch }) => result.replace(fullMatch, replacer(url)),
+    (result, { url, fullMatch }) => result.replace(fullMatch, () => replacer(url)),
     html
   );
 }
