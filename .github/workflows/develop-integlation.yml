@@ -58,3 +58,18 @@ jobs:
 
       - name: Test
         run: pnpm test:run
+
+      - name: Verify not-found HTTP responses
+        run: |
+          pnpm dev > /tmp/blog-next-http-check.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -s -o /dev/null http://localhost:3000/post/page/invalid; then break; fi
+            sleep 1
+          done
+          for path in /post/page/invalid /post/page/9999 /post/ci-nonexistent-404-check-1761; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$path")
+            echo "$path: $code"
+            if [ "$code" != 404 ]; then exit 1; fi
+          done
