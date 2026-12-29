@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { PostListPage } from "@/components/page/PostList/PostList";
-import { calcMaxPage, calcOffset } from "@/components/ui/Pager/util";
+import { calcMaxPage, calcOffset, parsePageNum } from "@/components/ui/Pager/util";
 import { ROUTE } from "@/constants/route";
 import { SITE } from "@/constants/site";
 import { getAllPost, POST_PER_PAGE } from "@/libs/microcms";
@@ -25,13 +26,19 @@ export const metadata: Metadata = {
 };
 
 const fetchData = async (pageOffset: string) => {
-  const pageNum = parseInt(pageOffset, 10);
+  const pageNum = parsePageNum(pageOffset, POST_PER_PAGE);
+  if (!pageNum) {
+    notFound();
+  }
   const offset = calcOffset(pageNum, POST_PER_PAGE);
 
   const response = await getAllPost(POST_PER_PAGE, offset);
-  const posts = PostMapper.list(response.contents);
+  const maxPage = Math.max(calcMaxPage(response.totalCount, POST_PER_PAGE), 1);
+  if (pageNum > maxPage) {
+    notFound();
+  }
 
-  const maxPage = calcMaxPage(response.totalCount, POST_PER_PAGE);
+  const posts = PostMapper.list(response.contents);
 
   return {
     posts,

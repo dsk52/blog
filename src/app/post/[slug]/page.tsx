@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PostDetailPage } from "@/components/page/PostDetail/PostDetail";
 import { BlogPostJsonLd } from "@/components/seo/BlogPostJsonLd";
@@ -134,7 +135,7 @@ export default async function Page(props: PageProps<{ slug: string }>) {
   const params = await props.params;
   const { post, relatedPosts } = await fetchData(params.slug);
   if (!post) {
-    return null;
+    notFound();
   }
 
   return (
