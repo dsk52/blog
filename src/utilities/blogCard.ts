@@ -1,3 +1,5 @@
+import { md } from "@/libs/markdown-it";
+
 export interface BlogCardUrl {
   url: string;
   fullMatch: string;
@@ -12,7 +14,7 @@ export function extractBlogCardUrls(html: string): BlogCardUrl[] {
   const linkRegex = /<a\s+href=["']?(https?:\/\/[^"'\s>]+)["']?[^>]*>\s*\1\s*<\/a>/gi;
 
   return Array.from(html.matchAll(linkRegex), ([fullMatch, url]) => ({
-    url,
+    url: md.utils.unescapeAll(url),
     fullMatch,
   }));
 }
@@ -27,7 +29,7 @@ export function replaceBlogCardUrls(
   replacer: (url: string) => string
 ): string {
   return blogCardUrls.reduce(
-    (result, { url, fullMatch }) => result.replace(fullMatch, replacer(url)),
+    (result, { url, fullMatch }) => result.replace(fullMatch, () => replacer(url)),
     html
   );
 }
