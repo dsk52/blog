@@ -31,7 +31,12 @@ describe("記事一覧ページ", () => {
   );
 
   it("最大ページを超える場合は notFound を返す", async () => {
-    vi.mocked(getAllPost).mockResolvedValue({ contents: [], totalCount: 13, offset: 24, limit: 12 });
+    vi.mocked(getAllPost).mockResolvedValue({
+      contents: [],
+      totalCount: 13,
+      offset: 24,
+      limit: 12,
+    });
 
     await expect(Page(params("3"))).rejects.toMatchObject({
       digest: "NEXT_HTTP_ERROR_FALLBACK;404",
@@ -39,7 +44,12 @@ describe("記事一覧ページ", () => {
   });
 
   it("有効なページ番号に対応する記事一覧を表示する", async () => {
-    vi.mocked(getAllPost).mockResolvedValue({ contents: [], totalCount: 13, offset: 12, limit: 12 });
+    vi.mocked(getAllPost).mockResolvedValue({
+      contents: [],
+      totalCount: 13,
+      offset: 12,
+      limit: 12,
+    });
 
     await Page(params("2"));
 
