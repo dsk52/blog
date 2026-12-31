@@ -6,9 +6,7 @@ import { getByContentIdAndDraftKey } from "@/libs/microcms";
 import { PostMapper } from "@/models/mapper/PostMapper";
 import type { ApiPost } from "@/types/api/Post";
 import type { PageProps } from "@/types/page";
-import { extractBlogCardUrls, replaceBlogCardUrls } from "@/utilities/blogCard";
-import { generateBlogCardHTML } from "@/utilities/blogCardHtml";
-import { fetchMultipleOGP } from "@/utilities/ogp";
+import { renderBlogCards } from "@/utilities/blogCard";
 
 export const dynamic = "force-dynamic";
 
@@ -37,27 +35,8 @@ const fetchPreviewPost = async (contentId: string, draftKey: string) => {
     return undefined;
   }
 
-  const post = await PostMapper.detail(postResponse);
-  post.body = md.render(post.body);
-
-  const blogCardUrls = extractBlogCardUrls(post.body);
-  if (blogCardUrls.length > 0) {
-    try {
-      const urls = blogCardUrls.map((item) => item.url);
-      const ogpDataList = await fetchMultipleOGP(urls);
-
-      post.body = replaceBlogCardUrls(post.body, blogCardUrls, (url) => {
-        const ogpData = ogpDataList.find((data) => data.url === url);
-        return ogpData
-          ? generateBlogCardHTML(ogpData)
-          : generateBlogCardHTML({ url, title: url, fallback: true });
-      });
-    } catch (error) {
-      console.warn("ブログカード処理でエラーが発生しました:", error);
-    }
-  }
-
-  return post;
+  const post = PostMapper.detail(postResponse);
+  return { ...post, body: await renderBlogCards(md.render(post.body)) };
 };
 
 export const metadata: Metadata = {
