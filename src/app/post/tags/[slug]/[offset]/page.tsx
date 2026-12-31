@@ -5,7 +5,7 @@ import { TagListPage } from "@/components/page/TagList/TagList";
 import { calcMaxPage, calcOffset, parsePageNum } from "@/components/ui/Pager/util";
 import { ROUTE } from "@/constants/route";
 import { SITE } from "@/constants/site";
-import { getByTagId, getTagBySlug, POST_PER_PAGE } from "@/libs/microcms";
+import { getTagBySlug, getTagPosts, POST_PER_PAGE } from "@/libs/microcms";
 import { PostMapper } from "@/models/mapper/PostMapper";
 
 type PageParams = {
@@ -17,73 +17,35 @@ type PageParams = {
 
 export const dynamic = "force-dynamic";
 
-const fetchTagPageInfo = cache(
-  async ({ slug, offset: offsetParam }: Awaited<PageParams["params"]>) => {
-    const pageNum = parsePageNum(offsetParam, POST_PER_PAGE);
-    if (!pageNum) {
-      return {
-        tag: undefined,
-        maxPage: 0,
-        pageNum: 0,
-      };
-    }
-
-    const Tags = await getTagBySlug(slug);
-    if (Tags.contents.length === 0) {
-      return {
-        tag: undefined,
-        maxPage: 0,
-        pageNum: 0,
-      };
-    }
-    const Tag = Tags.contents[0];
-
-    const tagPostsSummary = await getByTagId(Tag.id, 1, 0);
-    const maxPage = Math.max(calcMaxPage(tagPostsSummary.totalCount, POST_PER_PAGE), 1);
-    if (pageNum > maxPage) {
-      return {
-        tag: undefined,
-        maxPage,
-        pageNum,
-      };
-    }
-
-    return {
-      tag: Tag,
-      maxPage,
-      pageNum,
-    };
-  }
-);
-
-const fetchData = cache(async (params: Awaited<PageParams["params"]>) => {
-  const tagPageInfo = await fetchTagPageInfo(params);
-  if (!tagPageInfo.tag) {
-    return {
-      ...tagPageInfo,
-      posts: [],
-    };
+const fetchData = cache(async (slug: string, pageParam: string) => {
+  const pageNum = parsePageNum(pageParam, POST_PER_PAGE);
+  if (!slug || !pageNum) {
+    return;
   }
 
-  const { tag, maxPage, pageNum } = tagPageInfo;
+  const {
+    contents: [tag],
+  } = await getTagBySlug(slug);
+  if (!tag) {
+    return;
+  }
+
   const offset = calcOffset(pageNum, POST_PER_PAGE);
-  const response = await getByTagId(tag.id, POST_PER_PAGE, offset);
-  const posts = PostMapper.list(response.contents);
+  const { contents, totalCount } = await getTagPosts(tag.id, offset);
+  const maxPage = Math.max(calcMaxPage(totalCount, POST_PER_PAGE), 1);
+  if (pageNum > maxPage) {
+    return;
+  }
 
-  return {
-    tag,
-    posts,
-    maxPage,
-    pageNum,
-  };
+  return { tag, posts: PostMapper.list(contents), maxPage, pageNum };
 });
 
 export const dynamicParams = true;
 
 export const generateMetadata = async (props: PageParams) => {
-  const params = await props.params;
-  const res = await fetchTagPageInfo(params);
-  if (!res.tag) {
+  const { slug: tagSlug, offset } = await props.params;
+  const res = await fetchData(tagSlug, offset);
+  if (!res) {
     return {};
   }
 
@@ -109,17 +71,10 @@ export const generateMetadata = async (props: PageParams) => {
 
 export default async function Page(props: PageParams) {
   const { slug, offset } = await props.params;
-  if (!slug) {
+  const data = await fetchData(slug, offset);
+  if (!data) {
     notFound();
   }
 
-  const params = await fetchData({
-    slug,
-    offset: offset ? offset : "0",
-  });
-  if (!params.tag) {
-    notFound();
-  }
-
-  return TagListPage(params);
+  return TagListPage(data);
 }

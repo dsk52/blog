@@ -6,7 +6,7 @@ import { BlogPostJsonLd } from "@/components/seo/BlogPostJsonLd";
 import { ROUTE } from "@/constants/route";
 import { SITE } from "@/constants/site";
 import { md } from "@/libs/markdown-it";
-import { getBySlug, getByTagId } from "@/libs/microcms";
+import { getBySlug, getRelatedPosts } from "@/libs/microcms";
 import { PostMapper } from "@/models/mapper/PostMapper";
 import type { ApiPost, ApiTag } from "@/types/api/Post";
 import type { IPostItem } from "@/types/domain/Post";
@@ -26,13 +26,13 @@ export async function generateStaticParams() {
 async function fetchRelatedPosts(tagId: ApiTag["id"], currentPostId: ApiPost["id"]) {
   const DISPLAY_COUNT = 6;
 
-  const relatedPostDatas = await getByTagId(tagId, DISPLAY_COUNT + 1); // HACK: 後続処理で除外する可能性があるため多めに取る
+  const relatedPostDatas = await getRelatedPosts(tagId, DISPLAY_COUNT + 1); // HACK: 後続処理で除外する可能性があるため多めに取る
   // NOTE: 表示中の記事は関連記事に含めない
   const filteredRelatedPosts = relatedPostDatas.contents
     .filter((p) => p.id !== currentPostId)
     .slice(0, DISPLAY_COUNT);
 
-  return PostMapper.relatedPosts(filteredRelatedPosts);
+  return PostMapper.list(filteredRelatedPosts);
 }
 
 const fetchData = cache(async (slug: string) => {

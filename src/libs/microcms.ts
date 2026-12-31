@@ -1,7 +1,7 @@
 import { createClient, type MicroCMSQueries } from "microcms-js-sdk";
 
 import type { microCmsResponse } from "@/types/api/Microcms";
-import type { ApiPost, ApiTag } from "@/types/api/Post";
+import type { ApiPost, ApiPostItem, ApiTag } from "@/types/api/Post";
 
 const microcms = createClient({
   serviceDomain: process.env.MICROCMS_SERVICE_DOMAIN ?? "",
@@ -29,14 +29,20 @@ export const isDraft = (arg: any): arg is Draft => {
 
 export const POST_PER_PAGE = 12;
 
+const POST_ITEM_FIELDS = "title,slug,publishedAt,tags.name,tags.slug";
+
+type ProjectedListResponse<T> = Omit<microCmsResponse<T>, "contents"> & {
+  contents: T[];
+};
+
 export async function getAllPost(
   limit = POST_PER_PAGE,
   offset = 0
-): Promise<microCmsResponse<ApiPost>> {
+): Promise<ProjectedListResponse<ApiPostItem>> {
   const params = {
     endpoint: ENDPOINTS.POST,
     queries: {
-      fields: "title,slug,tags,publishedAt",
+      fields: POST_ITEM_FIELDS,
       orders: "-publishedAt",
       limit,
       offset,
@@ -125,18 +131,33 @@ export async function getBySlug(
   });
 }
 
-export async function getByTagId(
+export async function getTagPosts(
   tagId: string,
-  limit = POST_PER_PAGE,
-  offset = 0
-): Promise<microCmsResponse<ApiPost>> {
+  offset: number
+): Promise<ProjectedListResponse<ApiPostItem>> {
   return await microcms.get({
     endpoint: ENDPOINTS.POST,
     queries: {
+      fields: POST_ITEM_FIELDS,
+      filters: `tags[contains]${tagId}`,
+      orders: "-publishedAt",
+      limit: POST_PER_PAGE,
+      offset,
+    },
+  });
+}
+
+export async function getRelatedPosts(
+  tagId: string,
+  limit: number
+): Promise<ProjectedListResponse<ApiPostItem & Pick<ApiPost, "id">>> {
+  return await microcms.get({
+    endpoint: ENDPOINTS.POST,
+    queries: {
+      fields: `${POST_ITEM_FIELDS},id`,
       filters: `tags[contains]${tagId}`,
       orders: "-publishedAt",
       limit,
-      offset,
     },
   });
 }
@@ -155,9 +176,9 @@ export async function getTags(limit = 100, offset = 0): Promise<microCmsResponse
   });
 }
 
-export async function getTagBySlug(slug: string): Promise<microCmsResponse<ApiTag>> {
+export async function getTagBySlug(slug: string): Promise<ProjectedListResponse<TagListItem>> {
   return await microcms.get({
     endpoint: ENDPOINTS.TAG,
-    queries: { filters: `slug[equals]${slug}` },
+    queries: { fields: "id,slug,name", filters: `slug[equals]${slug}` },
   });
 }
