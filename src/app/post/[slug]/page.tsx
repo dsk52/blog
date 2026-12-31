@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PostDetailPage } from "@/components/page/PostDetail/PostDetail";
 import { BlogPostJsonLd } from "@/components/seo/BlogPostJsonLd";
 import { ROUTE } from "@/constants/route";
 import { SITE } from "@/constants/site";
 import { md } from "@/libs/markdown-it";
-import { getBySlug, getByTagId } from "@/libs/microcms";
+import { getBySlug, getRelatedPosts } from "@/libs/microcms";
 import { PostMapper } from "@/models/mapper/PostMapper";
 import type { ApiPost, ApiTag } from "@/types/api/Post";
-import type { IPostItem } from "@/types/domain/Post";
 import type { PageProps } from "@/types/page";
-import { extractBlogCardUrls, replaceBlogCardUrls } from "@/utilities/blogCard";
-import { generateBlogCardHTML } from "@/utilities/blogCardHtml";
-import { fetchMultipleOGP } from "@/utilities/ogp";
+import { renderBlogCards } from "@/utilities/blogCard";
 
 export const dynamicParams = true;
 export const revalidate = 3600; // 3600秒 = 1時間
@@ -25,57 +23,25 @@ export async function generateStaticParams() {
 async function fetchRelatedPosts(tagId: ApiTag["id"], currentPostId: ApiPost["id"]) {
   const DISPLAY_COUNT = 6;
 
-  const relatedPostDatas = await getByTagId(tagId, DISPLAY_COUNT + 1); // HACK: 後続処理で除外する可能性があるため多めに取る
+  const relatedPostDatas = await getRelatedPosts(tagId, DISPLAY_COUNT + 1); // HACK: 後続処理で除外する可能性があるため多めに取る
   // NOTE: 表示中の記事は関連記事に含めない
   const filteredRelatedPosts = relatedPostDatas.contents
     .filter((p) => p.id !== currentPostId)
     .slice(0, DISPLAY_COUNT);
 
-  return PostMapper.relatedPosts(filteredRelatedPosts);
+  return PostMapper.list(filteredRelatedPosts);
 }
 
-const fetchData = cache(async (slug: string) => {
-  const res = await getBySlug(slug);
-  if (!res.contents?.length) {
-    return {
-      post: undefined,
-      relatedPosts: [] as IPostItem[],
-    };
-  }
-  const postResponse = res.contents[0];
-
-  const tagId = postResponse.tags.at(0)?.id;
-  let relatedPosts: IPostItem[] = [];
-  if (tagId) {
-    relatedPosts = await fetchRelatedPosts(tagId, postResponse.id); // TODO: 処理を別実行できるようにする
+const getPost = cache(async (slug: string) => {
+  const {
+    contents: [response],
+  } = await getBySlug(slug);
+  if (!response) {
+    return;
   }
 
-  const post = await PostMapper.detail(postResponse);
-  post.body = md.render(post.body);
-
-  // ブログカード処理: URLを抽出してOGP情報を取得し、ブログカードに置換
-  const blogCardUrls = extractBlogCardUrls(post.body);
-  if (blogCardUrls.length > 0) {
-    try {
-      const urls = blogCardUrls.map((item) => item.url);
-      const ogpDataList = await fetchMultipleOGP(urls);
-
-      post.body = replaceBlogCardUrls(post.body, blogCardUrls, (url) => {
-        const ogpData = ogpDataList.find((data) => data.url === url);
-        return ogpData
-          ? generateBlogCardHTML(ogpData)
-          : generateBlogCardHTML({ url, title: url, fallback: true });
-      });
-    } catch (error) {
-      console.warn("ブログカード処理でエラーが発生しました:", error);
-      // エラー時は元のHTMLをそのまま使用
-    }
-  }
-
-  return {
-    post,
-    relatedPosts,
-  };
+  const post = PostMapper.detail(response);
+  return { post: { ...post, body: md.render(post.body) }, tagId: response.tags.at(0)?.id };
 });
 
 export const generateMetadata = async (props: PageProps<{ slug: string }>): Promise<Metadata> => {
@@ -83,8 +49,9 @@ export const generateMetadata = async (props: PageProps<{ slug: string }>): Prom
   const { slug } = params;
   if (!slug) return {};
 
-  const { post } = await fetchData(slug);
-  if (!post) return {};
+  const data = await getPost(slug);
+  if (!data) return {};
+  const { post } = data;
 
   const { title: postTitle, thumbnail, publishedAt, updatedAt, body } = post;
 
@@ -132,15 +99,22 @@ export const generateMetadata = async (props: PageProps<{ slug: string }>): Prom
 
 export default async function Page(props: PageProps<{ slug: string }>) {
   const params = await props.params;
-  const { post, relatedPosts } = await fetchData(params.slug);
-  if (!post) {
-    return null;
+  const data = await getPost(params.slug);
+  if (!data) {
+    notFound();
   }
+
+  const { post, tagId } = data;
+  const [relatedPosts, body] = await Promise.all([
+    tagId ? fetchRelatedPosts(tagId, post.id) : [],
+    renderBlogCards(post.body),
+  ]);
+  const displayPost = { ...post, body };
 
   return (
     <>
-      <BlogPostJsonLd post={post} slug={params.slug} />
-      <PostDetailPage post={post} relatedPosts={relatedPosts} />
+      <BlogPostJsonLd post={displayPost} slug={params.slug} />
+      <PostDetailPage post={displayPost} relatedPosts={relatedPosts} />
     </>
   );
 }

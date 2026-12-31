@@ -11,6 +11,10 @@ export interface ApiPost extends ICommonSchema {
   thumbnail?: MicroCMSImage;
 }
 
+export type ApiPostItem = Pick<ApiPost, "title" | "slug" | "publishedAt"> & {
+  tags: Pick<ApiTag, "name" | "slug">[];
+};
+
 export interface ApiCategory extends ICommonSchema {
   name: string;
   slug: string;

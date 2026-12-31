@@ -1,8 +1,8 @@
-import type { ApiTag } from "@/types/api/Post";
+import type { TagListItem } from "@/libs/microcms";
 import type { IPostItem } from "@/types/domain/Post";
 
 export type TagListPageProp = {
-  tag: ApiTag;
+  tag: TagListItem;
   posts: IPostItem[];
   maxPage: number;
   pageNum: number;
