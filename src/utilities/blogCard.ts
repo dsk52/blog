@@ -1,4 +1,6 @@
 import { md } from "@/libs/markdown-it";
+import { generateBlogCardHTML } from "./blogCardHtml";
+import { fetchMultipleOGP } from "./ogp";
 
 export interface BlogCardUrl {
   url: string;
@@ -32,4 +34,25 @@ export function replaceBlogCardUrls(
     (result, { url, fullMatch }) => result.replace(fullMatch, () => replacer(url)),
     html
   );
+}
+
+export async function renderBlogCards(html: string): Promise<string> {
+  const blogCardUrls = extractBlogCardUrls(html);
+  if (blogCardUrls.length > 0) {
+    try {
+      const urls = blogCardUrls.map((item) => item.url);
+      const ogpDataList = await fetchMultipleOGP(urls);
+
+      return replaceBlogCardUrls(html, blogCardUrls, (url) => {
+        const ogpData = ogpDataList.find((data) => data.url === url);
+        return ogpData
+          ? generateBlogCardHTML(ogpData)
+          : generateBlogCardHTML({ url, title: url, fallback: true });
+      });
+    } catch (error) {
+      console.warn("ブログカード処理でエラーが発生しました:", error);
+    }
+  }
+
+  return html;
 }
