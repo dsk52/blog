@@ -1,4 +1,4 @@
-import type { ApiCategory, ApiPost, ApiTag } from "@/types/api/Post";
+import type { ApiCategory, ApiPost, ApiPostItem } from "@/types/api/Post";
 import type { ICategory, IPost, IPostItem, ITag } from "@/types/domain/Post";
 
 export class PostMapper {
@@ -16,12 +16,12 @@ export class PostMapper {
     };
   }
 
-  public static tags(tags: ApiTag[]): ITag[] {
+  public static tags(tags: ApiPostItem["tags"]): ITag[] {
     if (!tags) {
       return [];
     }
 
-    return tags.map((tag: ApiTag) => {
+    return tags.map((tag) => {
       return {
         name: tag.name || "",
         slug: tag.slug || "",
@@ -46,8 +46,8 @@ export class PostMapper {
     };
   }
 
-  public static list(posts: ApiPost[]): IPostItem[] {
-    return posts.map((post: ApiPost) => {
+  public static list(posts: ApiPostItem[]): IPostItem[] {
+    return posts.map((post) => {
       const tags = PostMapper.tags(post?.tags);
 
       return {
@@ -57,9 +57,5 @@ export class PostMapper {
         publishedAt: post.publishedAt || "",
       };
     });
-  }
-
-  public static relatedPosts(posts: ApiPost[]): IPostItem[] {
-    return PostMapper.list(posts);
   }
 }

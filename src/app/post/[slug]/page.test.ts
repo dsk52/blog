@@ -5,7 +5,7 @@ import Page from "./page";
 
 vi.mock("@/libs/microcms", () => ({
   getBySlug: vi.fn(),
-  getByTagId: vi.fn(),
+  getRelatedPosts: vi.fn(),
 }));
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
